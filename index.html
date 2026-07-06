@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>سه‌سوت</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { height:100%; overflow:hidden; background:#120B26; }
+  body { font-family:'Vazirmatn', Tahoma, sans-serif; color:#FFF6E6;
+    user-select:none; -webkit-user-select:none; touch-action:manipulation; }
+
+  .screen { position:fixed; inset:0; display:none; flex-direction:column; }
+  .screen.on { display:flex; }
+
+  /* ---------- HUB ---------- */
+  #hub { padding:0 22px; justify-content:center;
+    background:
+      radial-gradient(120% 60% at 50% -10%, #3D2A5C 0%, transparent 60%),
+      radial-gradient(120% 50% at 50% 115%, #58301F 0%, transparent 55%),
+      #120B26; }
+  .hub-title { font-size:56px; font-weight:900; text-align:center; line-height:1;
+    background:linear-gradient(180deg,#FFD98A,#E8833A);
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .hub-sub { text-align:center; color:#C9B8E8; font-size:14px; margin:10px 0 36px; }
+
+  .card { display:flex; align-items:center; gap:16px;
+    background:rgba(255,246,230,.05); border:1px solid rgba(255,246,230,.1);
+    border-radius:20px; padding:18px 20px; margin-bottom:14px; cursor:pointer;
+    transition:transform .12s ease, background .12s ease; }
+  .card:active { transform:scale(.97); background:rgba(255,246,230,.09); }
+  .card .ico { font-size:32px; width:48px; text-align:center; }
+  .card .info { flex:1; }
+  .card .name { font-size:19px; font-weight:900; }
+  .card .desc { font-size:12.5px; color:#8E7BB5; margin-top:3px; }
+  .card .rec { text-align:left; direction:ltr; }
+  .card .rec .v { font-size:20px; font-weight:700; color:#FFD98A; }
+  .card .rec .l { font-size:10px; color:#8E7BB5; text-align:center; }
+
+  /* ---------- shared UI ---------- */
+  .btn { border:none; cursor:pointer; font-family:inherit; font-size:17px; font-weight:700;
+    color:#2A1606; background:linear-gradient(180deg,#FFD98A,#E8983A);
+    padding:14px 46px; border-radius:999px;
+    box-shadow:0 6px 24px rgba(232,131,58,.45); transition:transform .12s ease; }
+  .btn:active { transform:scale(.95); }
+  .btn.ghost { background:none; color:#C9B8E8; box-shadow:none;
+    border:1px solid rgba(201,184,232,.35); padding:12px 36px; font-size:14px; }
+
+  .topbar { position:absolute; top:0; left:0; right:0; z-index:6;
+    display:flex; justify-content:space-between; align-items:center; padding:16px 18px; }
+  .back { background:rgba(255,246,230,.08); border:1px solid rgba(255,246,230,.14);
+    color:#FFF6E6; border-radius:999px; padding:8px 18px; font-family:inherit;
+    font-size:13px; font-weight:700; cursor:pointer; }
+  .gname { font-size:14px; font-weight:700; color:#C9B8E8; }
+
+  .overlay { position:absolute; inset:0; z-index:10; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; padding:24px;
+    background:rgba(10,6,24,.6); backdrop-filter:blur(6px); transition:opacity .3s; }
+  .overlay.hidden { opacity:0; pointer-events:none; }
+  .ov-cap { font-size:13px; color:#8E7BB5; letter-spacing:3px; margin-bottom:6px; }
+  .ov-big { font-size:86px; font-weight:900; line-height:1; }
+  .ov-rec { margin-top:10px; font-size:15px; font-weight:700; color:#FFD98A; min-height:22px; }
+  .ov-btns { margin-top:26px; display:flex; flex-direction:column; gap:12px; align-items:center; }
+
+  /* ---------- STACK ---------- */
+  #stack { background:#120B26; }
+  #stackCanvas { position:absolute; inset:0; }
+  #stackHud { position:absolute; top:64px; left:0; right:0; text-align:center;
+    z-index:5; pointer-events:none; }
+  #stackScore { font-size:70px; font-weight:900; text-shadow:0 4px 30px rgba(0,0,0,.45); line-height:1; }
+  #stackCombo { font-size:14px; font-weight:700; color:#FFD98A; height:20px; opacity:0; transition:opacity .2s; }
+  #stackCombo.show { opacity:1; }
+
+  /* ---------- STROOP ---------- */
+  #stroop { background:
+      radial-gradient(120% 60% at 50% -10%, #2A1B4A 0%, transparent 60%), #120B26;
+    align-items:center; justify-content:center; }
+  #stTimer { position:absolute; top:0; left:0; height:5px; background:linear-gradient(90deg,#FFD98A,#E8833A);
+    width:100%; transform-origin:left; z-index:5; }
+  #stScore { position:absolute; top:70px; left:0; right:0; text-align:center;
+    font-size:44px; font-weight:900; }
+  #stWord { font-size:74px; font-weight:900; line-height:1.3; }
+  #stQuestion { margin-top:8px; font-size:14px; color:#8E7BB5; }
+  #stBtns { position:absolute; bottom:44px; left:22px; right:22px; display:flex; gap:14px; }
+  .stBtn { flex:1; border:none; cursor:pointer; font-family:inherit;
+    font-size:20px; font-weight:900; padding:20px 0; border-radius:18px;
+    transition:transform .1s; }
+  .stBtn:active { transform:scale(.96); }
+  #stYes { background:#2E7D4F; color:#EAFFF2; }
+  #stNo  { background:#9C3838; color:#FFECEC; }
+
+  /* ---------- REACT ---------- */
+  #react { align-items:center; justify-content:center; text-align:center;
+    transition:background .1s; background:#120B26; }
+  #rxBig { font-size:44px; font-weight:900; padding:0 30px; line-height:1.5; }
+  #rxSub { margin-top:12px; font-size:15px; color:rgba(255,246,230,.7); }
+  #rxMs { font-size:96px; font-weight:900; direction:ltr; }
+
+  /* ---------- share sheet ---------- */
+  #shareSheet { position:fixed; inset:0; z-index:50; display:none;
+    align-items:flex-end; justify-content:center; background:rgba(5,3,14,.6); }
+  #shareSheet.on { display:flex; }
+  .sheet { width:100%; max-width:480px; background:#1D1338;
+    border-radius:24px 24px 0 0; padding:22px 20px 30px;
+    border-top:1px solid rgba(255,246,230,.12); }
+  .sheet-title { font-size:15px; font-weight:900; margin-bottom:12px; }
+  .sheet-text { background:rgba(255,246,230,.06); border:1px dashed rgba(255,246,230,.2);
+    border-radius:14px; padding:14px; font-size:14px; color:#EADFF8;
+    line-height:1.9; margin-bottom:16px; user-select:text; -webkit-user-select:text; }
+  .sheet-row { display:flex; gap:10px; }
+  .sheet-btn { flex:1; border:none; cursor:pointer; font-family:inherit;
+    font-size:14px; font-weight:700; padding:13px 0; border-radius:14px;
+    color:#FFF6E6; transition:transform .1s; }
+  .sheet-btn:active { transform:scale(.96); }
+  .sb-wa { background:#1F7A45; }
+  .sb-tg { background:#2A6FA8; }
+  .sb-cp { background:rgba(255,246,230,.12); }
+  .sheet-close { display:block; margin:14px auto 0; background:none; border:none;
+    color:#8E7BB5; font-family:inherit; font-size:13px; cursor:pointer; }
+
+  #toast { position:fixed; bottom:110px; left:50%; transform:translateX(-50%);
+    background:#FFD98A; color:#2A1606; font-size:14px; font-weight:700;
+    padding:10px 24px; border-radius:999px; z-index:60; opacity:0;
+    pointer-events:none; transition:opacity .25s; }
+  #toast.on { opacity:1; }
+
+  @media (prefers-reduced-motion: reduce) { .btn, .card, .overlay { transition:none; } }
+</style>
+</head>
+<body>
+
+<!-- ================= HUB ================= -->
+<div id="hub" class="screen on">
+  <div class="hub-title">سه‌سوت</div>
+  <div class="hub-sub">سه تا بازی · سه تا رکورد · کل‌کل بی‌پایان</div>
+
+  <div class="card" data-go="stack">
+    <div class="ico">🏗️</div>
+    <div class="info"><div class="name">طبقه</div><div class="desc">دقت — برج بچین، نیفته</div></div>
+    <div class="rec"><div class="v" id="recStack">۰</div><div class="l">رکورد</div></div>
+  </div>
+
+  <div class="card" data-go="stroop">
+    <div class="ico">🧠</div>
+    <div class="info"><div class="name">رنگ‌قاطی</div><div class="desc">فکری — مغزت گولت می‌زنه</div></div>
+    <div class="rec"><div class="v" id="recStroop">۰</div><div class="l">رکورد</div></div>
+  </div>
+
+  <div class="card" data-go="react">
+    <div class="ico">⚡</div>
+    <div class="info"><div class="name">واکنش</div><div class="desc">رفلکس — چند میلی‌ثانیه‌ای؟</div></div>
+    <div class="rec"><div class="v" id="recReact">—</div><div class="l">بهترین</div></div>
+  </div>
+</div>
+
+<!-- ================= STACK ================= -->
+<div id="stack" class="screen">
+  <canvas id="stackCanvas"></canvas>
+  <div class="topbar"><button class="back" data-home>خانه</button><div class="gname">طبقه 🏗️</div></div>
+  <div id="stackHud"><div id="stackScore">۰</div><div id="stackCombo"></div></div>
+  <div id="stackOver" class="overlay hidden">
+    <div class="ov-cap">تعداد طبقه</div>
+    <div class="ov-big" id="stackFinal">۰</div>
+    <div class="ov-rec" id="stackNewRec"></div>
+    <div class="ov-btns">
+      <button class="btn" data-retry="stack">دوباره</button>
+      <button class="btn ghost" data-share="stack">به رفیقات کری بخون</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= STROOP ================= -->
+<div id="stroop" class="screen">
+  <div id="stTimer"></div>
+  <div class="topbar" style="top:8px"><button class="back" data-home>خانه</button><div class="gname">رنگ‌قاطی 🧠</div></div>
+  <div id="stScore">۰</div>
+  <div style="text-align:center">
+    <div id="stWord">آبی</div>
+    <div id="stQuestion">معنی کلمه با رنگش یکیه؟</div>
+  </div>
+  <div id="stBtns">
+    <button class="stBtn" id="stYes">آره</button>
+    <button class="stBtn" id="stNo">نه</button>
+  </div>
+  <div id="stroopOver" class="overlay hidden">
+    <div class="ov-cap">جواب درست پشت‌سرهم</div>
+    <div class="ov-big" id="stroopFinal">۰</div>
+    <div class="ov-rec" id="stroopNewRec"></div>
+    <div class="ov-btns">
+      <button class="btn" data-retry="stroop">دوباره</button>
+      <button class="btn ghost" data-share="stroop">به رفیقات کری بخون</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= REACT ================= -->
+<div id="react" class="screen">
+  <div class="topbar"><button class="back" data-home>خانه</button><div class="gname">واکنش ⚡</div></div>
+  <div id="rxContent">
+    <div id="rxMs" style="display:none">0</div>
+    <div id="rxBig">بزن تا شروع شه</div>
+    <div id="rxSub">وقتی سبز شد، سریع بزن</div>
+  </div>
+</div>
+
+<div id="shareSheet">
+  <div class="sheet">
+    <div class="sheet-title">کری‌ت آماده‌ست 😎</div>
+    <div class="sheet-text" id="shareText"></div>
+    <div class="sheet-row">
+      <button class="sheet-btn sb-wa" id="shWa">واتساپ</button>
+      <button class="sheet-btn sb-tg" id="shTg">تلگرام</button>
+      <button class="sheet-btn sb-cp" id="shCp">کپی متن</button>
+    </div>
+    <button class="sheet-close" id="shClose">بستن</button>
+  </div>
+</div>
+<div id="toast">کپی شد ✔</div>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const fa = n => Number(n).toLocaleString('fa-IR');
+  const buzz = p => { if (navigator.vibrate) try { navigator.vibrate(p); } catch(e){} };
+
+  const best = { stack: 0, stroop: 0, react: null };
+
+  // ---------------- router ----------------
+  const screens = ['hub','stack','stroop','react'];
+  let current = 'hub';
+  function show(id) {
+    screens.forEach(s => $('#'+s).classList.toggle('on', s === id));
+    current = id;
+  }
+  function goHome() {
+    stackStop(); stroopStop(); reactStop();
+    $('#recStack').textContent = fa(best.stack);
+    $('#recStroop').textContent = fa(best.stroop);
+    $('#recReact').textContent = best.react === null ? '—' : fa(best.react) + ' ms';
+    show('hub');
+  }
+  document.querySelectorAll('[data-home]').forEach(b => b.addEventListener('click', goHome));
+  document.querySelectorAll('.card').forEach(c => c.addEventListener('click', () => {
+    const g = c.dataset.go;
+    show(g);
+    if (g === 'stack') stackStart();
+    if (g === 'stroop') stroopStart();
+    if (g === 'react') reactReset();
+  }));
+  document.querySelectorAll('[data-retry]').forEach(b => b.addEventListener('click', () => {
+    const g = b.dataset.retry;
+    if (g === 'stack') stackStart();
+    if (g === 'stroop') stroopStart();
+  }));
+
+  let shareMsg = '';
+  const sheet = $('#shareSheet');
+
+  async function share(text) {
+    shareMsg = text;
+    // 1) native share if truly available (needs https + real browser)
+    if (navigator.share) {
+      try { await navigator.share({ text }); return; } catch(e){ /* fall through */ }
+    }
+    // 2) custom sheet — works everywhere
+    $('#shareText').textContent = text;
+    sheet.classList.add('on');
+  }
+
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    setTimeout(() => t.classList.remove('on'), 1800);
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(() => toast('کپی شد ✔'))
+        .catch(() => copyLegacy(text));
+    } else copyLegacy(text);
+  }
+  function copyLegacy(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus(); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch(e){}
+    document.body.removeChild(ta);
+    toast(ok ? 'کپی شد ✔' : 'دستی کپی کن — متن رو نگه دار');
+  }
+
+  $('#shWa').addEventListener('click', () =>
+    window.open('https://wa.me/?text=' + encodeURIComponent(shareMsg), '_blank'));
+  $('#shTg').addEventListener('click', () =>
+    window.open('https://t.me/share/url?url=%20&text=' + encodeURIComponent(shareMsg), '_blank'));
+  $('#shCp').addEventListener('click', () => copyText(shareMsg));
+  $('#shClose').addEventListener('click', () => sheet.classList.remove('on'));
+  sheet.addEventListener('click', e => { if (e.target === sheet) sheet.classList.remove('on'); });
+  document.querySelectorAll('[data-share]').forEach(b => b.addEventListener('click', () => {
+    const g = b.dataset.share;
+    if (g === 'stack') share(`تو «سه‌سوت» ${fa(stk.score)} طبقه چیدم 🏗️ ببینم تو چند تا می‌تونی؟`);
+    if (g === 'stroop') share(`تو «رنگ‌قاطی» مغزم ${fa(str.score)} تا پشت‌سرهم درست جواب داد 🧠 مغز تو چند تاست؟`);
+  }));
+
+  /* ==================================================
+     STACK — طبقه
+  ================================================== */
+  const cv = $('#stackCanvas'), ctx = cv.getContext('2d');
+  let W, H, DPR;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = W * DPR; cv.height = H * DPR;
+    cv.style.width = W + 'px'; cv.style.height = H + 'px';
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const BH = 34, TOL = 7;
+  const stk = { on:false, raf:null, score:0 };
+  let sStack, sMoving, sDebris, sCamY, sCamT, sHue, sShake, sFlash, sStars = [];
+  for (let i = 0; i < 90; i++) sStars.push({ x:Math.random(), y:Math.random()*2.2, r:Math.random()*1.3+.4, tw:Math.random()*6.28 });
+
+  const bCol = (i, l=0) => `hsl(${(215 + i*7) % 360} 62% ${46+l}%)`;
+  const topY = () => H - sStack.length * BH;
+
+  function stackStart() {
+    $('#stackOver').classList.add('hidden');
+    stk.score = 0; sCamY = 0; sCamT = 0; sShake = 0; sFlash = 0;
+    sHue = Math.floor(Math.random()*360); sDebris = [];
+    const w0 = Math.min(W*0.62, 300);
+    sStack = [{ x:(W-w0)/2, w:w0 }];
+    stackSpawn();
+    $('#stackScore').textContent = '۰';
+    $('#stackCombo').classList.remove('show');
+    stk.combo = 0;
+    stk.on = true;
+    if (!stk.raf) stackFrame();
+  }
+  function stackStop() { stk.on = false; if (stk.raf) { cancelAnimationFrame(stk.raf); stk.raf = null; } }
+
+  function stackSpawn() {
+    const t = sStack[sStack.length-1];
+    const fromLeft = sStack.length % 2 === 0;
+    sMoving = { x: fromLeft ? -t.w : W, w: t.w, dir: fromLeft ? 1 : -1,
+      speed: Math.min(3.2 + stk.score*0.14, 9.5) };
+  }
+
+  function stackDrop() {
+    if (!stk.on || $('#stackOver').classList.contains('hidden') === false) return;
+    const t = sStack[sStack.length-1];
+    const d = sMoving.x - t.x;
+    const ov = t.w - Math.abs(d);
+    if (ov <= 0) { stackOver(); return; }
+    let nx, nw;
+    if (Math.abs(d) <= TOL) {
+      nx = t.x; nw = t.w; stk.combo++;
+      sFlash = 1;
+      if (stk.combo >= 3 && nw < Math.min(W*0.62,300)) nw += 8;
+      $('#stackCombo').textContent = 'دقیق! ×' + fa(stk.combo);
+      $('#stackCombo').classList.add('show');
+      buzz(18);
+    } else {
+      stk.combo = 0; $('#stackCombo').classList.remove('show');
+      nw = ov; nx = d > 0 ? t.x + d : t.x;
+      sDebris.push({ x: d>0 ? nx+nw : sMoving.x, w:Math.abs(d), y:topY(), vy:-1.5, vr:(Math.random()-.5)*.12, rot:0, i:sStack.length });
+      buzz(8);
+    }
+    sStack.push({ x:nx, w:nw });
+    stk.score++;
+    $('#stackScore').textContent = fa(stk.score);
+    sCamT = Math.max(0, sStack.length*BH - H*0.45);
+    stackSpawn();
+  }
+
+  function stackOver() {
+    sDebris.push({ x:sMoving.x, w:sMoving.w, y:topY(), vy:0, vr:(Math.random()-.5)*.2, rot:0, i:sStack.length });
+    sShake = 1; buzz([30,40,30]);
+    const rec = stk.score > best.stack;
+    if (rec) best.stack = stk.score;
+    setTimeout(() => {
+      if (current !== 'stack') return;
+      $('#stackFinal').textContent = fa(stk.score);
+      $('#stackNewRec').textContent = rec && stk.score > 0 ? 'رکورد جدید 🔥' : '';
+      $('#stackOver').classList.remove('hidden');
+    }, 650);
+  }
+
+  cv.addEventListener('pointerdown', e => { e.preventDefault(); stackDrop(); });
+
+  const lerpC = (a,b,t) => `rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')})`;
+
+  function stackFrame() {
+    stk.raf = requestAnimationFrame(stackFrame);
+    if (current !== 'stack') return;
+    sCamY += (sCamT - sCamY) * 0.08;
+    let sx = 0, sy = 0;
+    if (sShake > 0) { sShake -= .04; sx = (Math.random()-.5)*10*sShake; sy = (Math.random()-.5)*10*sShake; }
+
+    const t = Math.min(stk.score/40, 1);
+    const g = ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0, lerpC([26,16,48],[7,5,20],t));
+    g.addColorStop(.55, lerpC([61,42,92],[18,12,44],t));
+    g.addColorStop(1, lerpC([201,111,74],[40,24,66],t));
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+
+    const sa = Math.min(.15 + t*.85, 1) * Math.min(sCamY/200 + .15, 1);
+    const time = performance.now()/1000;
+    for (const s of sStars) {
+      const y = ((s.y*H) + sCamY*.25) % (H+20) - 10;
+      ctx.globalAlpha = Math.max(sa * (.5+.5*Math.sin(time*1.4+s.tw)), 0);
+      ctx.fillStyle = '#FFF3D6';
+      ctx.beginPath(); ctx.arc(s.x*W, y, s.r, 0, 6.28); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.save(); ctx.translate(sx, sCamY + sy);
+    const rr = (x,y,w,h,r) => { r = Math.min(r,w/2,h/2); ctx.beginPath();
+      ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+      ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); };
+    const dB = (x,y,w,i,a=1) => { ctx.globalAlpha = a;
+      ctx.fillStyle = bCol(sHue+i); rr(x,y,w,BH-2,6); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.22)'; rr(x,y,w,5,6); ctx.fill();
+      ctx.globalAlpha = 1; };
+
+    for (let i = 0; i < sStack.length; i++) dB(sStack[i].x, H-(i+1)*BH, sStack[i].w, i);
+    if (stk.on && sMoving && $('#stackOver').classList.contains('hidden')) {
+      sMoving.x += sMoving.dir * sMoving.speed;
+      if (sMoving.x < -20) { sMoving.x = -20; sMoving.dir = 1; }
+      if (sMoving.x + sMoving.w > W+20) { sMoving.x = W+20-sMoving.w; sMoving.dir = -1; }
+      dB(sMoving.x, topY()-BH, sMoving.w, sStack.length);
+    }
+    for (let i = sDebris.length-1; i >= 0; i--) {
+      const d = sDebris[i];
+      d.vy += .5; d.y += d.vy; d.rot += d.vr;
+      ctx.save();
+      ctx.translate(d.x+d.w/2, d.y+BH/2); ctx.rotate(d.rot); ctx.translate(-(d.x+d.w/2), -(d.y+BH/2));
+      dB(d.x, d.y, d.w, d.i, .9);
+      ctx.restore();
+      if (d.y - sCamY > H+100) sDebris.splice(i,1);
+    }
+    ctx.restore();
+
+    if (sFlash > 0) { sFlash -= .06;
+      ctx.fillStyle = `rgba(255,217,138,${sFlash*.28})`; ctx.fillRect(0,0,W,H); }
+  }
+
+  /* ==================================================
+     STROOP — رنگ‌قاطی
+  ================================================== */
+  const COLORS = [
+    { name:'قرمز', hex:'#F05A5A' },
+    { name:'آبی',  hex:'#5A9BF0' },
+    { name:'سبز',  hex:'#57CE7C' },
+    { name:'زرد',  hex:'#F2C94C' },
+    { name:'بنفش', hex:'#B07CF0' },
+  ];
+  const str = { on:false, score:0, match:false, t0:0, dur:2000, raf:null };
+
+  function stroopStart() {
+    $('#stroopOver').classList.add('hidden');
+    str.score = 0; str.on = true;
+    $('#stScore').textContent = '۰';
+    stroopNext();
+    if (!str.raf) stroopTick();
+  }
+  function stroopStop() { str.on = false; if (str.raf) { cancelAnimationFrame(str.raf); str.raf = null; } }
+
+  function stroopNext() {
+    const wordIdx = Math.floor(Math.random()*COLORS.length);
+    str.match = Math.random() < 0.5;
+    let inkIdx = wordIdx;
+    if (!str.match) { do { inkIdx = Math.floor(Math.random()*COLORS.length); } while (inkIdx === wordIdx); }
+    const w = $('#stWord');
+    w.textContent = COLORS[wordIdx].name;
+    w.style.color = COLORS[inkIdx].hex;
+    str.dur = Math.max(2000 - str.score*35, 850);
+    str.t0 = performance.now();
+  }
+
+  function stroopTick() {
+    str.raf = requestAnimationFrame(stroopTick);
+    if (!str.on || current !== 'stroop') return;
+    const p = 1 - (performance.now() - str.t0) / str.dur;
+    $('#stTimer').style.transform = `scaleX(${Math.max(p,0)})`;
+    if (p <= 0) stroopOver();
+  }
+
+  function stroopAnswer(yes) {
+    if (!str.on || !$('#stroopOver').classList.contains('hidden')) return;
+    if (yes === str.match) {
+      str.score++;
+      $('#stScore').textContent = fa(str.score);
+      buzz(12);
+      stroopNext();
+    } else stroopOver();
+  }
+  $('#stYes').addEventListener('click', () => stroopAnswer(true));
+  $('#stNo').addEventListener('click', () => stroopAnswer(false));
+
+  function stroopOver() {
+    if (!$('#stroopOver').classList.contains('hidden')) return;
+    buzz([30,40,30]);
+    const rec = str.score > best.stroop;
+    if (rec) best.stroop = str.score;
+    $('#stroopFinal').textContent = fa(str.score);
+    $('#stroopNewRec').textContent = rec && str.score > 0 ? 'رکورد جدید 🔥' : '';
+    $('#stroopOver').classList.remove('hidden');
+    str.on = false;
+  }
+
+  /* ==================================================
+     REACT — واکنش
+  ================================================== */
+  const rx = { state:'idle', timer:null, t0:0 };
+  const rxEl = $('#react'), rxBig = $('#rxBig'), rxSub = $('#rxSub'), rxMs = $('#rxMs');
+
+  function reactReset() {
+    rx.state = 'idle';
+    clearTimeout(rx.timer);
+    rxEl.style.background = '#120B26';
+    rxMs.style.display = 'none';
+    rxBig.textContent = 'بزن تا شروع شه';
+    rxSub.textContent = 'وقتی سبز شد، سریع بزن';
+  }
+  function reactStop() { clearTimeout(rx.timer); rx.state = 'idle'; }
+
+  function rating(ms) {
+    if (ms < 200) return 'خفنی! سرعت گیمر حرفه‌ای ⚡';
+    if (ms < 250) return 'خیلی خوبه — بالای میانگین';
+    if (ms < 320) return 'معمولی — جای کار داره';
+    return 'خوابی؟ 😄 یه بار دیگه بزن';
+  }
+
+  rxEl.addEventListener('pointerdown', e => {
+    if (e.target.closest('.back')) return;
+    if (rx.state === 'idle' || rx.state === 'result') {
+      rx.state = 'wait';
+      rxEl.style.background = '#7A2E2E';
+      rxMs.style.display = 'none';
+      rxBig.textContent = 'صبر کن…';
+      rxSub.textContent = 'قرمزه، دستت رو نگه دار';
+      rx.timer = setTimeout(() => {
+        if (rx.state !== 'wait') return;
+        rx.state = 'go';
+        rx.t0 = performance.now();
+        rxEl.style.background = '#1F7A45';
+        rxBig.textContent = 'بزن!';
+        rxSub.textContent = '';
+        buzz(10);
+      }, 1200 + Math.random()*2300);
+    }
+    else if (rx.state === 'wait') {
+      clearTimeout(rx.timer);
+      rx.state = 'result';
+      rxEl.style.background = '#120B26';
+      rxBig.textContent = 'زود زدی! 🙈';
+      rxSub.textContent = 'باید صبر کنی سبز شه — بزن دوباره';
+      buzz([20,30,20]);
+    }
+    else if (rx.state === 'go') {
+      const ms = Math.round(performance.now() - rx.t0);
+      rx.state = 'result';
+      rxEl.style.background = '#120B26';
+      rxMs.style.display = 'block';
+      rxMs.textContent = fa(ms);
+      const rec = best.react === null || ms < best.react;
+      if (rec) best.react = ms;
+      rxBig.textContent = rating(ms) + (rec ? ' · رکورد جدید 🔥' : '');
+      rxSub.textContent = 'بزن برای دور بعد — یا برگرد خانه';
+      buzz(15);
+    }
+  });
+
+  goHome();
+})();
+</script>
+</body>
+</html>
